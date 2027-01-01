@@ -545,3 +545,754 @@ function create3DChappal(scale = 1.0) {
   chappal.scale.setScalar(scale);
   return chappal;
 }
+function buildArticulatedHuman(charData) {
+  const root = new THREE.Group();
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
+  const shirtMat = new THREE.MeshLambertMaterial({ color: charData.shirt });
+  const pantsMat = new THREE.MeshLambertMaterial({ color: charData.pants });
+  const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e1b18 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 0.65), shirtMat);
+  torso.position.y = 2.05;
+  root.add(torso);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 3.25;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), skinMat);
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.35, 1.0), hairMat);
+  hair.position.y = 0.42;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.1), eyeMat);
+  eyeL.position.set(-0.22, 0.05, 0.48);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.22;
+  headGroup.add(head, hair, eyeL, eyeR);
+  root.add(headGroup);
+
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.3, 0.36), skinMat);
+  leftArm.position.set(-0.82, 2.05, 0);
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.3, 0.36), skinMat);
+  rightArm.position.set(0.82, 2.05, 0);
+
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.45), pantsMat);
+  leftLeg.position.set(-0.34, 0.68, 0);
+  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.45), pantsMat);
+  rightLeg.position.set(0.34, 0.68, 0);
+
+  root.add(leftArm, rightArm, leftLeg, rightLeg);
+  root.userData = { leftArm, rightArm, leftLeg, rightLeg, torso, headGroup };
+
+  const tag = makeLabelSprite(charData.name, 'rgba(15,23,42,0.85)', '#38bdf8', 8.5, 2.0);
+  tag.position.y = 4.7;
+  root.add(tag);
+
+  // Special & Signature Held Props
+  if (charData.id === 'khediya') {
+    const rideChair = create3DPlasticChair(1.15);
+    rideChair.position.y = 0.05;
+    root.add(rideChair);
+    torso.position.y = 2.25;
+    headGroup.position.y = 3.45;
+  } else if (charData.id === 'pepsu') {
+    const giantChappal = create3DChappal(1.15);
+    giantChappal.rotation.set(Math.PI / 2, 0, 0);
+    giantChappal.position.set(0, -0.75, 0.65);
+    rightArm.add(giantChappal);
+  } else if (charData.id === 'kakkar') {
+    const mjolnir = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.48, 0.48), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+    mjolnir.position.set(0, -0.65, 0.35);
+    rightArm.add(mjolnir);
+  }
+
+  return root;
+}
+
+function buildGranthMesh(index) {
+  const root = new THREE.Group();
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x991b1b });
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xfca5a5 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.8, 2.1), bodyMat);
+  torso.position.y = 3.6;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.4, 2.3), skinMat);
+  head.position.y = 6.8;
+
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.2), eyeMat);
+  eyeL.position.set(-0.55, 7.0, 1.2);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.55;
+
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 1.1), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+  leftLeg.position.set(-0.85, 0.9, 0);
+  const rightLeg = leftLeg.clone(); rightLeg.position.x = 0.85;
+
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.8, 0.9), skinMat);
+  leftArm.position.set(-2.15, 3.8, 0);
+  const rightArm = leftArm.clone(); rightArm.position.x = 2.15;
+
+  // Detailed Big Smartphone with Glowing Screen
+  const phoneGroup = new THREE.Group();
+  const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.22), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  const phoneScreen = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.75, 0.05), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  phoneScreen.position.z = 0.12;
+  phoneGroup.add(phoneBody, phoneScreen);
+  phoneGroup.position.set(0, -1.1, 0.7);
+  rightArm.add(phoneGroup);
+
+  root.add(torso, head, eyeL, eyeR, leftLeg, rightLeg, leftArm, rightArm);
+  root.userData = { leftLeg, rightLeg, leftArm, rightArm, torso, bodyMat };
+
+  const tag = makeLabelSprite(`GIANT GRANTH #${index + 1}`, '#7f1d1d', '#facc15', 11, 2.5);
+  tag.position.y = 9.0;
+  root.add(tag);
+  return root;
+}
+
+function buildProjectilesMesh(type) {
+  if (type === 'hammer') {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.5), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    handle.position.y = -0.9;
+    g.add(head, handle);
+    return g;
+  }
+  if (type === 'twelve') return makeLabelSprite('12', '#10b981', '#ffffff', 3.8, 3.8);
+  if (type === 'scooter') return makeLabelSprite('🛵', '#f59e0b', '#ffffff', 4.4, 4.4);
+  if (type === 'tiger') return makeLabelSprite('🐯', '#eab308', '#ffffff', 4.4, 4.4);
+  if (type === 'football') {
+    const ball = new THREE.Group();
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.08, 8, 16), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+    ball.add(sphere, stripe);
+    return ball;
+  }
+  if (type === 'book') {
+    const book = new THREE.Group();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.36, 1.65), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.26, 1.55), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    pages.position.x = 0.05;
+    book.add(cover, pages);
+    return book;
+  }
+  if (type === 'chair') return create3DPlasticChair(0.95);
+  if (type === 'chappal') return create3DChappal(1.15);
+
+  // Granth's Big Phone
+  const phone = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.25), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 0.06), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  screen.position.z = 0.14;
+  phone.add(body, screen);
+  return phone;
+}
+
+function spawnImpactFX(x, z, isLightning = false) {
+  // Expanding 3D Shockwave Ring on every hit
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.8, 1.4, 24),
+    new THREE.MeshBasicMaterial({ color: isLightning ? 0x38bdf8 : 0xfacc15, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.2, z);
+  worldGroup.add(ring);
+  fxList.push({ mesh: ring, type: 'ring', life: 0.4 });
+
+  if (isLightning) {
+    const pts = [
+      new THREE.Vector3(x, 30, z),
+      new THREE.Vector3(x + 1.8, 20, z - 1.2),
+      new THREE.Vector3(x - 1.5, 10, z + 1.2),
+      new THREE.Vector3(x, 0, z)
+    ];
+    const bolt = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    worldGroup.add(bolt);
+    fxList.push({ mesh: bolt, type: 'bolt', life: 0.35 });
+  }
+}
+// ================= 3D ENGINE & EXPANDED ASPHALT COLONY =================
+function initThreeEngine() {
+  if (renderer) return;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 500);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+  dir.position.set(60, 110, 50);
+  scene.add(dir);
+
+  scene.add(worldGroup);
+  clock = new THREE.Clock();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  bindMultiTouchAndCamera();
+  animate();
+}
+
+function addTreeAt(x, z, scale = 1) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.55 * scale, 0.8 * scale, 4.5 * scale),
+    new THREE.MeshLambertMaterial({ color: 0x713f12 })
+  );
+  trunk.position.set(x, 2.25 * scale, z);
+  const foliage = new THREE.Mesh(
+    new THREE.ConeGeometry(3.6 * scale, 7.5 * scale, 8),
+    new THREE.MeshLambertMaterial({ color: 0x15803d })
+  );
+  foliage.position.set(x, 6.5 * scale, z);
+  worldGroup.add(trunk, foliage);
+}
+
+function buildLevelWorld(lvl) {
+  while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+  solidBoxes = []; parkZones = []; parkTrees = []; stallsInWorld = [];
+  granths = []; projectiles = []; fxList = []; activeGranthIdx = 0;
+
+  scene.background = new THREE.Color(lvl.sky);
+  scene.fog = new THREE.Fog(lvl.sky, 95, 270);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(250, 250), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+  ground.rotation.x = -Math.PI / 2;
+  worldGroup.add(ground);
+
+  const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  [
+    { x: 0, z: -55, w: 220, d: 18 }, { x: 0, z: 55, w: 220, d: 18 },
+    { x: -55, z: 0, w: 18, d: 220 }, { x: 55, z: 0, w: 18, d: 220 },
+    { x: 0, z: 0, w: 18, d: 220 }, { x: 0, z: 0, w: 220, d: 18 }
+  ].forEach(r => {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), roadMat);
+    road.rotation.x = -Math.PI / 2; road.position.set(r.x, 0.04, r.z);
+    worldGroup.add(road);
+
+    const isHoriz = r.w > r.d;
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(isHoriz ? r.w - 10 : 0.7, isHoriz ? 0.7 : r.d - 10), stripeMat);
+    stripe.rotation.x = -Math.PI / 2; stripe.position.set(r.x, 0.06, r.z);
+    worldGroup.add(stripe);
+  });
+
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+  [
+    { x: 0, z: -124, w: 250, d: 3 }, { x: 0, z: 124, w: 250, d: 3 },
+    { x: -124, z: 0, w: 3, d: 250 }, { x: 124, z: 0, w: 3, d: 250 }
+  ].forEach(w => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 10, w.d), wallMat);
+    m.position.set(w.x, 5, w.z);
+    worldGroup.add(m);
+    solidBoxes.push({ minX: w.x - w.w / 2, maxX: w.x + w.w / 2, minZ: w.z - w.d / 2, maxZ: w.z + w.d / 2 });
+  });
+
+  lvl.buildings.forEach(b => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({ color: b.color }));
+    mesh.position.set(b.x, b.h / 2, b.z);
+    worldGroup.add(mesh);
+
+    const sign = makeLabelSprite(b.name, '#0f172a', '#facc15', Math.max(15, b.w * 0.75), 3.8);
+    sign.position.set(b.x, b.h + 2.8, b.z);
+    worldGroup.add(sign);
+    solidBoxes.push({ minX: b.x - b.w / 2 - 1, maxX: b.x + b.w / 2 + 1, minZ: b.z - b.d / 2 - 1, maxZ: b.z + b.d / 2 + 1 });
+  });
+
+  lvl.parks.forEach(p => {
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.d), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+    grass.rotation.x = -Math.PI / 2; grass.position.set(p.x, 0.08, p.z);
+    worldGroup.add(grass);
+
+    const parkSign = makeLabelSprite(p.name + ' (ENTER & HIDE)', '#14532d', '#bbf7d0', 18, 3.6);
+    parkSign.position.set(p.x, 8, p.z);
+    worldGroup.add(parkSign);
+    parkZones.push({ minX: p.x - p.w / 2, maxX: p.x + p.w / 2, minZ: p.z - p.d / 2, maxZ: p.z + p.d / 2 });
+
+    [
+      [-p.w / 2 + 4, -p.d / 2 + 4], [p.w / 2 - 4, -p.d / 2 + 4],
+      [-p.w / 2 + 4, p.d / 2 - 4], [p.w / 2 - 4, p.d / 2 - 4],
+      [0, -p.d / 2 + 4], [0, p.d / 2 - 4], [-p.w / 2 + 4, 0], [p.w / 2 - 4, 0]
+    ].forEach(([ox, oz]) => {
+      addTreeAt(p.x + ox, p.z + oz, 1.15);
+      parkTrees.push({ x: p.x + ox, z: p.z + oz, radius: 6.5 });
+    });
+  });
+
+  [[-108, -40], [108, -40], [-108, 40], [108, 40], [-35, -108], [35, -108], [-35, 108], [35, 108]].forEach(([tx, tz]) => {
+    addTreeAt(tx, tz, 1.25);
+  });
+
+  lvl.stalls.forEach(s => {
+    const info = STALL_TYPES[s.idx];
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 5), new THREE.MeshLambertMaterial({ color: info.color }));
+    booth.position.set(s.x, 1.75, s.z);
+    const label = makeLabelSprite(`${info.sir}: ${info.boost}`, '#0f172a', '#ffffff', 14, 3.2);
+    label.position.set(s.x, 5.5, s.z);
+    worldGroup.add(booth, label);
+    stallsInWorld.push({ x: s.x, z: s.z, info, cooldown: 0, mesh: booth });
+  });
+
+  playerMesh = buildArticulatedHuman(selectedChar);
+  player.x = 0; player.y = 0; player.z = 55; player.vy = 0; player.yaw = Math.PI;
+  camYaw = 0; camPitch = 0.42;
+  player.hp = selectedChar.hp; player.maxHp = selectedChar.hp; player.baseSpeed = selectedChar.speed;
+  player.restTimer = 0; player.throwAnimTimer = 0; player.heldBoost = null;
+  player.buffs = { doubleDmg: 0, speedUp: 0, slowGranth: 0 };
+  playerMesh.position.set(player.x, player.y, player.z);
+  worldGroup.add(playerMesh);
+
+  const gCount = (lvl.level === 3) ? (selectedChar.special ? 3 : 2) : 1;
+  for (let i = 0; i < gCount; i++) {
+    const sp = lvl.granthSpawns[i];
+    const gMesh = buildGranthMesh(i);
+    gMesh.position.set(sp.x, 0, sp.z);
+    gMesh.visible = (i === 0);
+    worldGroup.add(gMesh);
+    granths.push({
+      id: i + 1, x: sp.x, z: sp.z, spawnX: sp.x, spawnZ: sp.z,
+      hp: 150, maxHp: 150, speed: lvl.granthSpeed,
+      restTimer: 0, flashTimer: 0, throwTimer: 2.0, active: (i === 0), mesh: gMesh
+    });
+  }
+}
+
+// ================= COUNTDOWN & LEVEL FLOW =================
+function startLevelWithCountdown() {
+  initThreeEngine();
+  document.getElementById('mapScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+
+  const lvl = LEVELS[currentLevelIdx];
+  buildLevelWorld(lvl);
+  timeRemaining = lvl.duration;
+  document.getElementById('hudCharName').textContent = selectedChar.name;
+  document.getElementById('hudLevelLabel').textContent = `LEVEL ${lvl.level} / 3`;
+  updateHudUI();
+
+  const cdEl = document.getElementById('countdownOverlay');
+  cdEl.classList.remove('hidden');
+  let count = 3;
+  cdEl.textContent = count;
+
+  const timer = setInterval(() => {
+    count--;
+    if (count > 0) cdEl.textContent = count;
+    else if (count === 0) cdEl.textContent = 'RUN!';
+    else { clearInterval(timer); cdEl.classList.add('hidden'); clock.getDelta(); gameRunning = true; }
+  }, 800);
+}
+
+function finishLevel(won) {
+  gameRunning = false;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('endScreen').classList.remove('hidden');
+  const titleEl = document.getElementById('endTitle');
+  const subEl = document.getElementById('endSubtitle');
+  const btnEl = document.getElementById('endActionBtn');
+
+  if (won) {
+    titleEl.textContent = 'SAMAPTI KI GHOSHNA';
+    titleEl.style.color = '#facc15';
+    if (currentLevelIdx < 2) {
+      subEl.textContent = `Level ${currentLevelIdx + 1} Complete! You survived JRS Colony.`;
+      btnEl.textContent = `PROCEED TO LEVEL ${currentLevelIdx + 2} ➔`;
+      btnEl.onclick = () => { currentLevelIdx++; goToMapPreview(); };
+    } else {
+      subEl.textContent = `VICTORY! You conquered all 3 Levels as ${selectedChar.name}!`;
+      btnEl.textContent = 'PLAY AGAIN ↻';
+      btnEl.onclick = () => { currentLevelIdx = 0; showCharSelect(); };
+    }
+  } else {
+    titleEl.textContent = 'CAUGHT BY GRANTH!';
+    titleEl.style.color = '#ef4444';
+    subEl.textContent = `Granth caught you on Level ${currentLevelIdx + 1}. Restarting Level ${currentLevelIdx + 1}!`;
+    btnEl.textContent = `RETRY LEVEL ${currentLevelIdx + 1} ↻`;
+    btnEl.onclick = () => goToMapPreview();
+  }
+}
+
+// ================= TRUE MULTI-TOUCH + 360° CAMERA SWIPE =================
+function bindMultiTouchAndCamera() {
+  const bindHold = (id, key) => {
+    const el = document.getElementById(id);
+    const on = e => { e.preventDefault(); e.stopPropagation(); keys[key] = true; el.classList.add('active'); };
+    const off = e => { e.preventDefault(); e.stopPropagation(); keys[key] = false; el.classList.remove('active'); };
+    el.addEventListener('touchstart', on, { passive: false });
+    el.addEventListener('touchend', off, { passive: false });
+    el.addEventListener('touchcancel', off, { passive: false });
+    el.addEventListener('mousedown', on);
+    el.addEventListener('mouseup', off);
+    el.addEventListener('mouseleave', off);
+  };
+  bindHold('btnUp', 'up'); bindHold('btnDown', 'down');
+  bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
+
+  const bindTap = (id, fn) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', e => {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add('pressed'); fn();
+      setTimeout(() => el.classList.remove('pressed'), 120);
+    }, { passive: false });
+    el.addEventListener('mousedown', e => { e.preventDefault(); fn(); });
+  };
+  bindTap('btnJump', triggerJump);
+  bindTap('btnAttack', triggerPlayerAttack);
+  bindTap('btnBoost', triggerUseBoost);
+
+  let camTouchId = null, lastX = 0, lastY = 0;
+  renderer.domElement.addEventListener('touchstart', e => {
+    if (camTouchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      camTouchId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+    }
+  }, { passive: false });
+
+  renderer.domElement.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === camTouchId) {
+        camYaw -= (t.clientX - lastX) * 0.0085;
+        camPitch = Math.max(0.18, Math.min(1.15, camPitch + (t.clientY - lastY) * 0.006));
+        lastX = t.clientX; lastY = t.clientY;
+      }
+    }
+  }, { passive: false });
+
+  const endCamTouch = e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === camTouchId) camTouchId = null;
+    }
+  };
+  renderer.domElement.addEventListener('touchend', endCamTouch);
+  renderer.domElement.addEventListener('touchcancel', endCamTouch);
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'Space') triggerJump();
+    if (e.code === 'KeyF') triggerPlayerAttack();
+    if (e.code === 'KeyE') triggerUseBoost();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+  });
+}
+
+function triggerJump() {
+  if (!gameRunning || player.restTimer > 0) return;
+  if (player.y <= 0.05) player.vy = 15.5;
+}
+
+function triggerPlayerAttack() {
+  if (!gameRunning || player.restTimer > 0) return;
+  player.throwAnimTimer = 0.28; // Trigger arm-whip throwing animation
+  const dmg = player.buffs.doubleDmg > 0 ? 20 : 10;
+  const mesh = buildProjectilesMesh(selectedChar.projType);
+  mesh.position.set(player.x, player.y + 2.4, player.z);
+  worldGroup.add(mesh);
+
+  let vx = Math.sin(player.yaw) * 40, vz = Math.cos(player.yaw) * 40;
+  const activeG = granths[activeGranthIdx];
+  if (activeG && activeG.active && activeG.restTimer <= 0) {
+    const d = Math.hypot(activeG.x - player.x, activeG.z - player.z);
+    if (d < 52) {
+      const ang = Math.atan2(activeG.x - player.x, activeG.z - player.z);
+      vx = Math.sin(ang) * 42; vz = Math.cos(ang) * 42;
+      player.yaw = ang;
+    }
+  }
+  projectiles.push({ owner: 'player', type: selectedChar.projType, x: player.x, z: player.z, vx, vz, dmg, life: 2.2, mesh });
+}
+
+function triggerUseBoost() {
+  if (!gameRunning || !player.heldBoost || player.restTimer > 0) return;
+  const b = player.heldBoost;
+  player.heldBoost = null;
+  if (b.type === 'slow_granth') player.buffs.slowGranth = 10;
+  if (b.type === 'double_dmg') player.buffs.doubleDmg = 10;
+  if (b.type === 'speed_up') player.buffs.speedUp = 10;
+  if (b.type === 'heal') player.hp = Math.min(player.maxHp, player.hp + 50);
+  showBanner(`BOOST ACTIVE: ${b.boost.toUpperCase()}!`, '#7c3aed');
+  updateHudUI();
+}
+
+function showBanner(text, bg = '#dc2626') {
+  const el = document.getElementById('statusBanner');
+  el.textContent = text; el.style.background = bg; el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 2300);
+}
+
+function collidesWithBuilding(nx, nz, radius = 0.95) {
+  for (const b of solidBoxes) {
+    if (nx + radius > b.minX && nx - radius < b.maxX && nz + radius > b.minZ && nz - radius < b.maxZ) return true;
+  }
+  return false;
+}
+
+function isPlayerHiddenInPark() {
+  const inPark = parkZones.some(p => player.x > p.minX && player.x < p.maxX && player.z > p.minZ && player.z < p.maxZ);
+  return inPark && parkTrees.some(t => Math.hypot(player.x - t.x, player.z - t.z) < t.radius);
+}
+
+// ================= MAIN GAME LOOP & RICH ANIMATIONS =================
+function animate() {
+  requestAnimationFrame(animate);
+  if (!gameRunning) { if (renderer && scene && camera) renderer.render(scene, camera); return; }
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
+
+  timeRemaining -= dt;
+  if (timeRemaining <= 0) { finishLevel(true); return; }
+
+  if (player.buffs.doubleDmg > 0) player.buffs.doubleDmg = Math.max(0, player.buffs.doubleDmg - dt);
+  if (player.buffs.speedUp > 0) player.buffs.speedUp = Math.max(0, player.buffs.speedUp - dt);
+  if (player.buffs.slowGranth > 0) player.buffs.slowGranth = Math.max(0, player.buffs.slowGranth - dt);
+  if (player.throwAnimTimer > 0) player.throwAnimTimer = Math.max(0, player.throwAnimTimer - dt);
+
+  let isMoving = false;
+  if (player.restTimer > 0) {
+    player.restTimer -= dt;
+    playerMesh.rotation.x = -Math.PI / 2.2;
+    if (player.restTimer <= 0) {
+      player.restTimer = 0; player.hp = player.maxHp; playerMesh.rotation.x = 0;
+      showBanner('FULL HP RECOVERED! RUN!', '#16a34a');
+    }
+  } else {
+    const fInput = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+    const sInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (fInput !== 0 || sInput !== 0) {
+      isMoving = true;
+      const forwardX = -Math.sin(camYaw), forwardZ = -Math.cos(camYaw);
+      const rightX = Math.cos(camYaw), rightZ = -Math.sin(camYaw);
+      let mx = forwardX * fInput + rightX * sInput;
+      let mz = forwardZ * fInput + rightZ * sInput;
+      const len = Math.hypot(mx, mz) || 1;
+      mx /= len; mz /= len;
+
+      const spd = player.baseSpeed * (player.buffs.speedUp > 0 ? 2.2 : 1.0);
+      const nx = player.x + mx * spd * dt;
+      const nz = player.z + mz * spd * dt;
+      if (!collidesWithBuilding(nx, player.z)) player.x = nx;
+      if (!collidesWithBuilding(player.x, nz)) player.z = nz;
+      player.yaw = Math.atan2(mx, mz);
+    }
+
+    if (player.y > 0 || player.vy !== 0) {
+      player.y += player.vy * dt;
+      player.vy -= 36 * dt;
+      if (player.y <= 0) { player.y = 0; player.vy = 0; }
+    }
+    playerMesh.rotation.y = player.yaw;
+
+    // Expressive Run, Jump & Throw Animations
+    const u = playerMesh.userData;
+    if (u && u.leftLeg) {
+      if (player.y > 0.1) {
+        // Dynamic Mid-Air Jump Pose
+        u.leftLeg.rotation.x = -0.65;
+        u.rightLeg.rotation.x = 0.55;
+        u.leftArm.rotation.x = -2.2;
+        u.rightArm.rotation.x = -2.2;
+      } else {
+        const swing = isMoving ? Math.sin(elapsed * 15) * 0.82 : 0;
+        u.leftLeg.rotation.x = swing;
+        u.rightLeg.rotation.x = -swing;
+        u.leftArm.rotation.x = -swing * 0.9;
+        u.rightArm.rotation.x = player.throwAnimTimer > 0 ? -2.3 : swing * 0.9;
+        u.torso.rotation.x = player.throwAnimTimer > 0 ? 0.25 : (isMoving ? 0.12 : 0);
+        u.torso.position.y = (selectedChar.id === 'khediya' ? 2.25 : 2.05) + (isMoving ? Math.abs(Math.sin(elapsed * 15)) * 0.16 : 0);
+      }
+    }
+  }
+  playerMesh.position.set(player.x, player.y, player.z);
+
+  // Stalls Auto-Pickup
+  stallsInWorld.forEach(s => {
+    if (s.cooldown > 0) {
+      s.cooldown -= dt; s.mesh.visible = s.cooldown <= 0;
+    } else if (Math.hypot(player.x - s.x, player.z - s.z) < 4.2 && !player.heldBoost) {
+      player.heldBoost = s.info; s.cooldown = 14; s.mesh.visible = false;
+      showBanner(`COLLECTED: ${s.info.boost} (${s.info.sir})`, '#0284c7');
+    }
+  });
+
+  // Granth Sequential Relay AI
+  const hiddenInPark = isPlayerHiddenInPark();
+  const g = granths[activeGranthIdx];
+  if (g && g.active) {
+    if (g.flashTimer > 0) {
+      g.flashTimer -= dt;
+      g.mesh.userData.bodyMat.color.setHex(g.flashTimer > 0 ? 0xffffff : 0x991b1b);
+    }
+
+    if (g.restTimer > 0) {
+      g.restTimer -= dt;
+      g.mesh.rotation.x = -Math.PI / 2.2;
+      if (g.restTimer <= 0) {
+        g.restTimer = 0; g.hp = g.maxHp; g.mesh.rotation.x = 0;
+        if (granths.length > 1) {
+          g.active = false; g.mesh.visible = false;
+          activeGranthIdx = (activeGranthIdx + 1) % granths.length;
+          const nextG = granths[activeGranthIdx];
+          nextG.active = true; nextG.mesh.visible = true; nextG.hp = nextG.maxHp; nextG.restTimer = 0;
+          nextG.x = nextG.spawnX; nextG.z = nextG.spawnZ;
+          showBanner(`RELAY ALERT! GIANT GRANTH #${nextG.id} HAS ENTERED!`, '#dc2626');
+        } else {
+          showBanner(`GIANT GRANTH #${g.id} RECOVERED!`, '#dc2626');
+        }
+      }
+    } else {
+      const dx = player.x - g.x, dz = player.z - g.z;
+      const dist = Math.hypot(dx, dz);
+      let tx = dx, tz = dz;
+      if (hiddenInPark && dist > 14) {
+        tx = Math.sin(elapsed + g.id) * 12;
+        tz = Math.cos(elapsed + g.id) * 12;
+      }
+      const tLen = Math.hypot(tx, tz) || 1;
+      const gSpd = g.speed * (player.buffs.slowGranth > 0 ? 0.5 : 1.0);
+      const ngx = g.x + (tx / tLen) * gSpd * dt;
+      const ngz = g.z + (tz / tLen) * gSpd * dt;
+      if (!collidesWithBuilding(ngx, g.z, 1.6)) g.x = ngx;
+      if (!collidesWithBuilding(g.x, ngz, 1.6)) g.z = ngz;
+
+      g.mesh.position.set(g.x, Math.abs(Math.sin(elapsed * 10)) * 0.25, g.z);
+      g.mesh.rotation.y = Math.atan2(tx, tz);
+      const gu = g.mesh.userData;
+      if (gu && gu.leftLeg) {
+        const gSwing = Math.sin(elapsed * 10) * 0.72;
+        gu.leftLeg.rotation.x = gSwing; gu.rightLeg.rotation.x = -gSwing;
+        gu.leftArm.rotation.x = -gSwing * 0.8; gu.rightArm.rotation.x = g.throwTimer > 2.2 ? -2.0 : gSwing * 0.8;
+      }
+
+      g.throwTimer -= dt;
+      if (g.throwTimer <= 0 && dist < 42 && (!hiddenInPark || dist <= 14)) {
+        g.throwTimer = 2.6;
+        const pMesh = buildProjectilesMesh('phone');
+        pMesh.position.set(g.x, 3.2, g.z);
+        worldGroup.add(pMesh);
+        projectiles.push({ owner: 'granth', type: 'phone', x: g.x, z: g.z, vx: (dx / dist) * 26, vz: (dz / dist) * 26, dmg: 5, life: 2.3, mesh: pMesh });
+      }
+
+           if (dist < 2.7 && player.restTimer <= 0) finishLevel(false);
+    }
+  }
+
+  // Projectiles Multi-Axis Spin & Impact FX
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt;
+    p.mesh.position.set(p.x, 2.3 + Math.sin(p.life * 8) * 0.35, p.z);
+    p.mesh.rotation.y += 14 * dt;
+    p.mesh.rotation.x += 9 * dt;
+
+    let hit = collidesWithBuilding(p.x, p.z, 0.5);
+    if (!hit && p.owner === 'player' && g && g.active && g.restTimer <= 0) {
+      if (Math.hypot(p.x - g.x, p.z - g.z) < 2.8) {
+        g.hp = Math.max(0, g.hp - p.dmg);
+        g.flashTimer = 0.16;
+        hit = true;
+        spawnImpactFX(g.x, g.z, p.type === 'hammer');
+        if (g.hp === 0) {
+          g.restTimer = 30;
+          showBanner(`GRANTH #${g.id} KNOCKED OUT FOR 30 SECONDS!`, '#16a34a');
+        }
+      }
+    } else if (!hit && p.owner === 'granth' && player.restTimer <= 0) {
+      if (Math.hypot(p.x - player.x, p.z - player.z) < 1.5 && player.y < 2.2) {
+        player.hp = Math.max(0, player.hp - p.dmg);
+        hit = true;
+        spawnImpactFX(player.x, player.z, false);
+        if (player.hp === 0) { player.restTimer = 10; showBanner('HP 0! RESTING FOR 10 SECONDS...', '#ef4444'); }
+      }
+    }
+    if (hit || p.life <= 0) { worldGroup.remove(p.mesh); projectiles.splice(i, 1); }
+  }
+
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const fx = fxList[i];
+    fx.life -= dt;
+    if (fx.type === 'ring') fx.mesh.scale.addScalar(14 * dt);
+    if (fx.life <= 0) { worldGroup.remove(fx.mesh); fxList.splice(i, 1); }
+  }
+
+  // 360° Orbit Camera Follow
+  const camDist = 23;
+  camera.position.set(
+    player.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+    player.y + Math.sin(camPitch) * camDist + 4,
+    player.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+  );
+  camera.lookAt(player.x, player.y + 2.5, player.z);
+
+  updateHudUI();
+  renderer.render(scene, camera);
+}
+
+// ================= HUD, RADAR & STALL COMPASS =================
+function getDirectionArrow(dx, dz) {
+  const angle = Math.atan2(dx, -dz) * (180 / Math.PI);
+  if (angle >= -22.5 && angle < 22.5) return '⬆️ N';
+  if (angle >= 22.5 && angle < 67.5) return '↗️ NE';
+  if (angle >= 67.5 && angle < 112.5) return '➡️ E';
+  if (angle >= 112.5 && angle < 157.5) return '↘️ SE';
+  if (angle >= 157.5 || angle < -157.5) return '⬇️ S';
+  if (angle >= -157.5 && angle < -112.5) return '↙️ SW';
+  if (angle >= -112.5 && angle < -67.5) return '⬅️ W';
+  return '↖️ NW';
+}
+
+function updateHudUI() {
+  document.getElementById('hudHpText').textContent = player.restTimer > 0
+    ? `RESTING: ${Math.ceil(player.restTimer)}s`
+    : `HP: ${player.hp} / ${player.maxHp}${isPlayerHiddenInPark() ? ' (HIDDEN)' : ''}`;
+  document.getElementById('hudHpFill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+
+  const mins = String(Math.floor(Math.max(0, timeRemaining) / 60)).padStart(2, '0');
+  const secs = String(Math.floor(Math.max(0, timeRemaining) % 60)).padStart(2, '0');
+  document.getElementById('hudTimer').textContent = `${mins}:${secs}`;
+
+  document.getElementById('boostSlotText').textContent = player.heldBoost ? `(${player.heldBoost.boost})` : '(Empty)';
+  let buffsTxt = [];
+  if (player.buffs.slowGranth > 0) buffsTxt.push(`Slow Granth ${Math.ceil(player.buffs.slowGranth)}s`);
+  if (player.buffs.doubleDmg > 0) buffsTxt.push(`2x Dmg ${Math.ceil(player.buffs.doubleDmg)}s`);
+  if (player.buffs.speedUp > 0) buffsTxt.push(`Turbo ${Math.ceil(player.buffs.speedUp)}s`);
+  document.getElementById('hudActiveBuff').textContent = buffsTxt.join(' • ');
+
+  const g = granths[activeGranthIdx];
+  if (g) {
+    if (g.restTimer > 0) {
+      document.getElementById('hudGranthRadar').textContent = `G#${g.id}: Resting (${Math.ceil(g.restTimer)}s)`;
+    } else {
+      const d = Math.round(Math.hypot(g.x - player.x, g.z - player.z));
+      const dir = getDirectionArrow(g.x - player.x, g.z - player.z);
+      document.getElementById('hudGranthRadar').textContent = `G#${g.id}: ${dir} (${d}m) • ${g.hp}HP`;
+    }
+  }
+
+  const stallLines = stallsInWorld.map(s => {
+    const d = Math.round(Math.hypot(s.x - player.x, s.z - player.z));
+    const dir = getDirectionArrow(s.x - player.x, s.z - player.z);
+    return `• ${s.info.sir}: <b>${s.cooldown > 0 ? `(${Math.ceil(s.cooldown)}s)` : `${dir} ${d}m`}</b>`;
+  });
+  document.getElementById('stallCompass').innerHTML = `<b>🧭 STALL DIRECTIONS:</b><br/>` + stallLines.join('<br/>');
+}
+</script>
+</body>
+</html>
