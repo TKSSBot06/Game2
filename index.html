@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>JRS Colony 3D: Escape From Giant Granth</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  body { background: #0f172a; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Landscape Prompt Overlay */
+  #rotateScreen {
+    position: fixed; inset: 0; background: #090d16; z-index: 100;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px;
+  }
+  #rotateScreen .phone-icon { font-size: 4.5rem; animation: tiltPhone 1.6s infinite ease-in-out; margin-bottom: 14px; }
+  @keyframes tiltPhone { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
+  @media screen and (orientation: portrait) {
+    #rotateScreen { display: flex; }
+  }
+
+  /* Screens Overlay */
+  .screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 12px 20px; overflow-y: auto; z-index: 20; touch-action: pan-y;
+  }
+  .hidden { display: none !important; }
+  h1 { font-size: 1.38rem; color: #facc15; text-align: center; text-shadow: 0 2px 10px rgba(250,204,21,0.4); margin-bottom: 4px; }
+  .subtitle { color: #cbd5e1; font-size: 0.82rem; text-align: center; margin-bottom: 8px; }
+
+  .rules-card {
+    background: rgba(30, 41, 59, 0.94); border: 1px solid #334155; border-radius: 12px;
+    padding: 10px 14px; max-width: 860px; width: 100%; font-size: 0.78rem; line-height: 1.42; margin-bottom: 10px;
+    touch-action: pan-y;
+  }
+  .rules-card ul { padding-left: 16px; }
+  .rules-card li { margin-bottom: 3px; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 5px; font-weight: 700; font-size: 0.72rem; }
+  .badge-gold { background: #eab308; color: #0f172a; }
+  .badge-cyan { background: #06b6d4; color: #0f172a; }
+
+  .btn {
+    background: linear-gradient(90deg, #f59e0b, #ea580c); color: #fff; border: none;
+    padding: 10px 22px; font-size: 0.9rem; font-weight: 800; border-radius: 10px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(234,88,12,0.45); touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-secondary {
+    background: rgba(51, 65, 85, 0.95); border: 1.5px solid #94a3b8; color: #f8fafc;
+    box-shadow: none; margin-right: 8px;
+  }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+  /* Landscape Character Grid */
+  .char-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; max-width: 880px; width: 100%; margin-bottom: 10px;
+  }
+  .char-card {
+    background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 8px;
+    text-align: center; cursor: pointer; touch-action: manipulation;
+  }
+  .char-card.special { border-color: #a855f7; background: linear-gradient(180deg, #2e1065 0%, #1e293b 100%); }
+  .char-card.selected { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.6); }
+  .char-icon { font-size: 1.45rem; }
+  .char-name { font-weight: 800; font-size: 0.82rem; color: #f8fafc; }
+  .char-power { font-size: 0.68rem; color: #94a3b8; }
+
+  /* Map Preview */
+  .map-row { display: flex; align-items: center; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  #mapPreviewCanvas { border: 2px solid #facc15; border-radius: 10px; background: #1e293b; width: 205px; height: 205px; }
+  .map-caption { font-size: 0.92rem; font-weight: 800; color: #facc15; max-width: 350px; margin-bottom: 10px; }
+
+  #countdownOverlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.72);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4.5rem; font-weight: 900; color: #facc15; z-index: 30; pointer-events: none;
+  }
+  /* Landscape HUD - Zero Overlap */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 8px 14px; width: 100%;
+  }
+  .hud-box {
+    background: rgba(15, 23, 42, 0.84); border: 1px solid #334155;
+    border-radius: 9px; padding: 6px 10px; font-size: 0.74rem;
+  }
+  .hp-bar-wrap { width: 135px; height: 8px; background: #334155; border-radius: 5px; overflow: hidden; margin-top: 3px; }
+  .hp-bar-fill { height: 100%; background: #22c55e; width: 100%; transition: width 0.12s; }
+  .hud-center-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .timer-box { font-size: 1.12rem; font-weight: 900; color: #facc15; text-align: center; min-width: 115px; }
+  .hud-back-btn {
+    pointer-events: auto; background: rgba(30, 41, 59, 0.9); border: 1px solid #94a3b8;
+    color: #f8fafc; font-size: 0.68rem; font-weight: 800; padding: 4px 10px;
+    border-radius: 8px; cursor: pointer; touch-action: manipulation;
+  }
+  .hud-back-btn:active { background: #475569; }
+  .radar-box { color: #fca5a5; font-weight: 700; min-width: 190px; text-align: right; }
+  .stall-compass {
+    position: fixed; top: 68px; left: 14px; background: rgba(15,23,42,0.78);
+    border: 1px solid #38bdf8; border-radius: 8px; padding: 5px 8px;
+    font-size: 0.68rem; line-height: 1.35; color: #e0f2fe;
+  }
+  .cam-hint {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.72); padding: 3px 10px; border-radius: 12px;
+    font-size: 0.66rem; color: #cbd5e1;
+  }
+  #statusBanner {
+    position: fixed; top: 106px; left: 50%; transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.92); color: #fff; padding: 5px 14px;
+    border-radius: 16px; font-weight: 800; font-size: 0.8rem; display: none;
+  }
+
+  /* Multi-Touch Controls */
+  .controls-left {
+    position: fixed; bottom: 16px; left: 18px; width: 132px; height: 132px;
+    pointer-events: auto; display: grid; grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr); gap: 4px;
+  }
+  .dpad-btn {
+    background: rgba(255,255,255,0.2); border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 10px; color: #fff; font-size: 1.2rem; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dpad-btn.active { background: rgba(250,204,21,0.58); border-color: #facc15; }
+
+  .controls-right {
+    position: fixed; bottom: 16px; right: 18px; display: flex; flex-direction: column;
+    gap: 8px; align-items: flex-end; pointer-events: auto;
+  }
+  .action-row { display: flex; gap: 10px; }
+  .act-btn {
+    width: 64px; height: 64px; border-radius: 50%; border: 2px solid #fff;
+    font-weight: 800; font-size: 0.74rem; color: #fff; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .act-btn.pressed { transform: scale(0.9); filter: brightness(1.25); }
+  .btn-jump { background: rgba(14, 165, 233, 0.88); }
+  .btn-attack { background: rgba(239, 68, 68, 0.9); width: 72px; height: 72px; font-size: 0.8rem; }
+  .btn-boost { background: rgba(168, 85, 247, 0.9); width: 146px; height: 42px; border-radius: 12px; }
+</style>
+</head>
+<body>
+
+<div id="rotateScreen">
+  <div class="phone-icon">📱</div>
+  <h1 style="font-size:1.6rem;">PLEASE TURN ON LANDSCAPE MODE</h1>
+  <p class="subtitle" style="max-width:340px; margin-top:8px;">
+    Rotate your phone sideways for the full 360° 3D JRS Colony view and multi-touch controls!
+  </p>
+</div>
+
+<!-- SCREEN 1: RULES MANUAL -->
+<div id="rulesScreen" class="screen">
+  <h1>🏃‍♂️ JRS COLONY 3D: ESCAPE FROM GIANT GRANTH</h1>
+  <p class="subtitle">Expanded Asphalt Colony • 360° Free Camera • Multi-Touch Action</p>
+  <div class="rules-card">
+    <ul>
+      <li><b>3 Levels (Easy & Fun Pacing):</b>
+        <span class="badge badge-gold">Level 1: 1 Min (1 Granth)</span>
+        <span class="badge badge-gold">Level 2: 2 Mins (1 Granth)</span>
+        <span class="badge badge-gold">Level 3: 3 Mins (Relay Granths—1 after another!)</span>
+      </li>
+      <li><b>360° Camera & Multi-Touch:</b> Drag anywhere on the screen to look <b>360° left, right, front & behind</b> at Granth while running! Hold D-Pad + tap Jump/Power/Boost simultaneously.</li>
+      <li><b>Hiding & Rest Cooldowns:</b> Enter <b>JRS Park</b> and hide behind trees to lose Granth. Normal Players = <b>100 HP</b> (10 dmg/hit, Kakkar throws <b>Thunderbolt Hammers ⚡</b>); Special & Granth = <b>150 HP</b> (Granth's phone = 5 dmg). Player rests <b>10s</b> at 0 HP; Granth rests <b>30s</b> at 0 HP.</li>
+      <li><b>Faculty Stalls (Walk through to collect):</b>
+        <span class="badge badge-cyan">Gaurav Sir</span> Slows Granth 10s •
+        <span class="badge badge-cyan">Bimal Sir</span> 2x Attack 10s •
+        <span class="badge badge-cyan">Kailash Sir</span> 2.2x Turbo Speed 10s •
+        <span class="badge badge-cyan">Deepak Sir / Typist</span> +50 HP Heal
+      </li>
+    </ul>
+  </div>
+  <button class="btn" id="startToCharBtn">CHOOSE YOUR CHARACTER ➔</button>
+</div>
+
+<!-- SCREEN 2: CHARACTER SELECT -->
+<div id="charScreen" class="screen hidden">
+  <h1>🎭 SELECT YOUR RUNNER</h1>
+  <p class="subtitle">7 Main Characters (100 HP) • 2 Special Characters (150 HP, Fast, 3 Relay Granths in Lvl 3)</p>
+  <div id="charGrid" class="char-grid"></div>
+  <button class="btn" id="confirmCharBtn" disabled>SELECT A CHARACTER FIRST</button>
+</div>
+
+<!-- SCREEN 3: JRS COLONY MAP PREVIEW -->
+<div id="mapScreen" class="screen hidden">
+  <h1 id="mapLevelTitle">LEVEL 1 — JRS COLONY</h1>
+  <div class="map-row">
+    <canvas id="mapPreviewCanvas" width="205" height="205"></canvas>
+    <div>
+      <p class="map-caption">This is the Map of JRS Colony. Escape from the Great Scary Granth.</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="mapBackToCharBtn">⬅ CHANGE CHARACTER</button>
+        <button class="btn" id="startRunBtn">START RUN ➔</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: LEVEL COMPLETE / VICTORY -->
+<div id="endScreen" class="screen hidden">
+  <h1 id="endTitle" style="font-size:2rem; margin-top:24px;">SAMAPTI KI GHOSHNA</h1>
+  <p id="endSubtitle" class="subtitle" style="font-size:1rem; max-width:540px; margin:12px 0 18px;"></p>
+  <div class="btn-row">
+    <button class="btn btn-secondary" id="endBackToCharBtn">⬅ CHANGE CHARACTER</button>
+    <button class="btn" id="endActionBtn">NEXT LEVEL ➔</button>
+  </div>
+</div>
+
+<div id="countdownOverlay" class="hidden">3</div>
+
+<!-- IN-GAME HUD & MULTI-TOUCH CONTROLS -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-box">
+      <div id="hudCharName" style="font-weight:800; color:#38bdf8;">Player</div>
+      <div id="hudHpText">HP: 100 / 100</div>
+      <div class="hp-bar-wrap"><div id="hudHpFill" class="hp-bar-fill"></div></div>
+      <div id="hudActiveBuff" style="color:#facc15; font-size:0.7rem; margin-top:2px;"></div>
+    </div>
+
+    <div class="hud-center-group">
+      <div class="hud-box timer-box">
+        <div id="hudLevelLabel" style="font-size:0.68rem; color:#94a3b8;">LEVEL 1</div>
+        <div id="hudTimer">01:00</div>
+      </div>
+      <button class="hud-back-btn" id="hudBackToCharBtn">⬅ CHANGE CHAR</button>
+    </div>
+
+    <div class="hud-box radar-box">
+      <div style="font-size:0.68rem; color:#94a3b8;">⚠️ GRANTH RADAR</div>
+      <div id="hudGranthRadar">Scanning...</div>
+    </div>
+  </div>
+
+  <div class="cam-hint">🔄 Drag screen to rotate 360° camera</div>
+  <div class="stall-compass" id="stallCompass"><b>🧭 STALL DIRECTIONS:</b><br/>Locating...</div>
+  <div id="statusBanner"></div>
+
+  <div class="controls-left">
+    <div></div><div class="dpad-btn" id="btnUp">▲</div><div></div>
+    <div class="dpad-btn" id="btnLeft">◀</div><div class="dpad-btn" id="btnDown">▼</div><div class="dpad-btn" id="btnRight">▶</div>
+    <div></div><div></div><div></div>
+  </div>
+
+  <div class="controls-right">
+    <div class="act-btn btn-boost" id="btnBoost">⚡ USE BOOST<br/><span id="boostSlotText" style="font-size:0.65rem;">(Empty)</span></div>
+    <div class="action-row">
+      <div class="act-btn btn-jump" id="btnJump">🦘<br/>JUMP</div>
+      <div class="act-btn btn-attack" id="btnAttack">💥<br/>POWER</div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================= GAME DATA & EXPANDED COLONY MAPS =================
+const CHARACTERS = [
+  { id: 'kakkar', name: 'Kakkar the dost', special: false, hp: 100, speed: 17, shirt: 0x2563eb, pants: 0x1e293b, icon: '⚡🔨', powerName: 'Thor Thunderbolt Hammer', projType: 'hammer' },
+  { id: 'akshay', name: 'Akshay12 dost ka dost', special: false, hp: 100, speed: 17, shirt: 0x059669, pants: 0x0f172a, icon: '1️⃣2️⃣', powerName: 'Digits "12"', projType: 'twelve' },
+  { id: 'upadhyay', name: 'Scooter Upadhyay', special: false, hp: 100, speed: 17, shirt: 0xd97706, pants: 0x1e293b, icon: '🛵', powerName: 'Scooter', projType: 'scooter' },
+  { id: 'mishra', name: 'Mishra Notes', special: false, hp: 100, speed: 17, shirt: 0xdb2777, pants: 0x1e293b, icon: '⚽', powerName: 'Football', projType: 'football' },
+  { id: 'jaiswal', name: 'Jaiswal COM', special: false, hp: 100, speed: 17, shirt: 0x4f46e5, pants: 0x0f172a, icon: '📚', powerName: 'Books', projType: 'book' },
+  { id: 'gupta', name: 'Gupta Golmal', special: false, hp: 100, speed: 17, shirt: 0x0d9488, pants: 0x1e293b, icon: '📖', powerName: 'Books', projType: 'book' },
+  { id: 'bakshi', name: 'Bakshi Narbhakshi', special: false, hp: 100, speed: 17, shirt: 0xca8a04, pants: 0x1e293b, icon: '🐯', powerName: 'Tiger', projType: 'tiger' },
+  { id: 'khediya', name: 'Khediya Kursi', special: true, hp: 150, speed: 21, shirt: 0x9333ea, pants: 0x0f172a, icon: '🪑', powerName: 'Chair Ride & Throw', projType: 'chair' },
+  { id: 'pepsu', name: 'Neeraj Sir Pepsu', special: true, hp: 150, speed: 21, shirt: 0xe11d48, pants: 0x0f172a, icon: '🩴', powerName: 'Giant Chappal', projType: 'chappal' }
+];
+
+const STALL_TYPES = [
+  { sir: 'Gaurav Sir', boost: 'Gaurav Sorry', type: 'slow_granth', color: 0x38bdf8, desc: 'Slows Granth 10s' },
+  { sir: 'Bimal Sir', boost: 'Bimal Module', type: 'double_dmg', color: 0xf97316, desc: '2x Attack 10s' },
+  { sir: 'Kailash Sir', boost: 'Kailash Solution', type: 'speed_up', color: 0x22c55e, desc: '2.2x Turbo Speed 10s' },
+  { sir: 'Deepak Sir', boost: 'Bonus Number', type: 'heal', color: 0xeab308, desc: '+50 HP Heal' },
+  { sir: 'Typist', boost: 'Bonus Number', type: 'heal', color: 0xa855f7, desc: '+50 HP Heal' }
+];
+
+const LEVELS = [
+  {
+    level: 1, title: 'LEVEL 1: JRS MAIN COLONY ROAD', duration: 60, granthSpeed: 10.2, sky: 0x7dd3fc,
+    buildings: [
+      { name: 'TEMPLE', x: -78, z: -78, w: 34, d: 34, h: 24, color: 0xf97316 },
+      { name: 'GROCERY STORE', x: 78, z: -78, w: 34, d: 34, h: 18, color: 0x22c55e },
+      { name: 'MEDIC CENTER', x: -82, z: 0, w: 30, d: 36, h: 18, color: 0x06b6d4 },
+      { name: 'CHURCH', x: 82, z: 0, w: 32, d: 38, h: 28, color: 0xe2e8f0 },
+      { name: 'SUNBEAM SCHOOL', x: -78, z: 80, w: 38, d: 30, h: 22, color: 0xeab308 },
+      { name: 'CITY HOSPITAL', x: 78, z: 80, w: 38, d: 32, h: 26, color: 0xef4444 }
+    ],
+    parks: [{ name: 'JRS CENTRAL PARK', x: 0, z: 0, w: 48, d: 46 }],
+    stalls: [
+      { idx: 0, x: -45, z: -38 }, { idx: 1, x: 45, z: -38 },
+      { idx: 2, x: 0, z: -85 }, { idx: 3, x: 0, z: 85 }
+    ],
+    granthSpawns: [{ x: 72, z: 48 }]
+  },
+  {
+    level: 2, title: 'LEVEL 2: COACHING & MARKET HIGHWAY', duration: 120, granthSpeed: 11.2, sky: 0x38bdf8,
+    buildings: [
+      { name: 'JRS COACHING', x: -78, z: -80, w: 42, d: 32, h: 28, color: 0x3b82f6 },
+      { name: 'BOOK STORE', x: -82, z: -15, w: 30, d: 30, h: 18, color: 0x8b5cf6 },
+      { name: 'CITY HOSPITAL', x: -78, z: 75, w: 38, d: 34, h: 26, color: 0xef4444 },
+      { name: 'SWEET SHOP', x: 82, z: 20, w: 30, d: 30, h: 16, color: 0xf59e0b },
+      { name: 'TEMPLE', x: 78, z: 80, w: 34, d: 34, h: 24, color: 0xf97316 }
+    ],
+    parks: [{ name: 'JRS NORTH PARK', x: 68, z: -68, w: 48, d: 48 }],
+    stalls: [
+      { idx: 1, x: -25, z: -82 }, { idx: 4, x: -48, z: 25 },
+      { idx: 0, x: -20, z: 82 }, { idx: 2, x: 32, z: 82 }, { idx: 3, x: 32, z: -25 }
+    ],
+    granthSpawns: [{ x: -72, z: -48 }]
+  },
+  {
+    level: 3, title: 'LEVEL 3: GRANTH RELAY FINALE', duration: 180, granthSpeed: 11.8, sky: 0xfb923c,
+    buildings: [
+      { name: 'CHURCH', x: -84, z: -84, w: 34, d: 34, h: 28, color: 0xe2e8f0 },
+      { name: 'CITY HOSPITAL', x: 84, z: -84, w: 36, d: 34, h: 26, color: 0xef4444 },
+      { name: 'SCHOOL', x: -84, z: 12, w: 34, d: 34, h: 22, color: 0xeab308 },
+      { name: 'GROCERY MART', x: 84, z: 12, w: 34, d: 34, h: 18, color: 0x22c55e },
+      { name: 'TEMPLE', x: -84, z: 86, w: 34, d: 32, h: 24, color: 0xf97316 },
+      { name: 'MEDIC CENTER', x: 84, z: 86, w: 34, d: 32, h: 20, color: 0x06b6d4 }
+    ],
+    parks: [
+      { name: 'WEST PARK', x: -40, z: -30, w: 40, d: 40 },
+      { name: 'EAST PARK', x: 40, z: -30, w: 40, d: 40 }
+    ],
+    stalls: [
+      { idx: 2, x: 0, z: -84 }, { idx: 1, x: 0, z: -25 },
+      { idx: 0, x: -42, z: 48 }, { idx: 3, x: 0, z: 48 }, { idx: 4, x: 42, z: 48 }
+    ],
+    granthSpawns: [{ x: -72, z: -52 }, { x: 72, z: 52 }, { x: -72, z: 52 }]
+  }
+];
+
+let selectedChar = null;
+let currentLevelIdx = 0;
+let gameRunning = false;
+let timeRemaining = 60;
+let camYaw = 0;
+let camPitch = 0.42;
+
+let player = {
+  x: 0, y: 0, z: 42, vy: 0, yaw: Math.PI,
+  hp: 100, maxHp: 100, baseSpeed: 17,
+  restTimer: 0, throwAnimTimer: 0, heldBoost: null,
+  buffs: { doubleDmg: 0, speedUp: 0, slowGranth: 0 }
+};
+
+let keys = { up: false, down: false, left: false, right: false };
+let granths = [];
+let activeGranthIdx = 0;
+let projectiles = [];
+let fxList = [];
+let stallsInWorld = [];
+let solidBoxes = [];
+let parkZones = [];
+let parkTrees = [];
+
+let scene, camera, renderer, playerMesh, clock;
+let worldGroup = new THREE.Group();
+// ================= SCREEN NAVIGATION & BACK BUTTONS =================
+document.getElementById('startToCharBtn').addEventListener('click', showCharSelect);
+document.getElementById('confirmCharBtn').addEventListener('click', goToMapPreview);
+document.getElementById('startRunBtn').addEventListener('click', startLevelWithCountdown);
+document.getElementById('mapBackToCharBtn').addEventListener('click', showCharSelect);
+document.getElementById('endBackToCharBtn').addEventListener('click', showCharSelect);
+document.getElementById('hudBackToCharBtn').addEventListener('click', () => {
+  gameRunning = false;
+  showCharSelect();
+});
+
+function showCharSelect() {
+  gameRunning = false;
+  document.getElementById('rulesScreen').classList.add('hidden');
+  document.getElementById('mapScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('countdownOverlay').classList.add('hidden');
+  document.getElementById('charScreen').classList.remove('hidden');
+
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'char-card' + (c.special ? ' special' : '') + (selectedChar && selectedChar.id === c.id ? ' selected' : '');
+    card.innerHTML = `
+      <div class="char-icon">${c.icon}</div>
+      <div class="char-name">${c.name}</div>
+      <div class="char-power">${c.special ? '⭐ SPECIAL • ' : ''}${c.hp} HP • ${c.powerName}</div>
+    `;
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.char-card').forEach(el => el.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedChar = c;
+      const btn = document.getElementById('confirmCharBtn');
+      btn.disabled = false;
+      btn.textContent = `PLAY AS ${c.name.toUpperCase()} ➔`;
+    });
+    grid.appendChild(card);
+  });
+
+  if (selectedChar) {
+    const btn = document.getElementById('confirmCharBtn');
+    btn.disabled = false;
+    btn.textContent = `PLAY AS ${selectedChar.name.toUpperCase()} ➔`;
+  }
+}
+
+function goToMapPreview() {
+  if (!selectedChar) return;
+  document.getElementById('charScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('mapScreen').classList.remove('hidden');
+
+  const lvl = LEVELS[currentLevelIdx];
+  const gCount = (lvl.level === 3) ? (selectedChar.special ? 3 : 2) : 1;
+  document.getElementById('mapLevelTitle').textContent = `${lvl.title} (${lvl.duration / 60} MIN${lvl.duration > 60 ? 'S' : ''} • ${gCount} GRANTH${gCount > 1 ? 'S RELAY' : ''})`;
+  drawMapPreview(lvl);
+}
+
+function drawMapPreview(lvl) {
+  const cvs = document.getElementById('mapPreviewCanvas');
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 205, 205);
+
+  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 11;
+  ctx.strokeRect(26, 26, 153, 153);
+  ctx.beginPath();
+  ctx.moveTo(102, 18); ctx.lineTo(102, 187);
+  ctx.moveTo(18, 102); ctx.lineTo(187, 102);
+  ctx.stroke();
+
+  const toCanvas = v => ((v + 125) / 250) * 181 + 12;
+
+  lvl.parks.forEach(p => {
+    const px = toCanvas(p.x - p.w / 2), pz = toCanvas(p.z - p.d / 2);
+    const pw = (p.w / 250) * 181, pd = (p.d / 250) * 181;
+    ctx.fillStyle = '#15803d'; ctx.fillRect(px, pz, pw, pd);
+    ctx.fillStyle = '#bbf7d0'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('PARK (HIDE)', toCanvas(p.x), toCanvas(p.z) + 2);
+  });
+
+  lvl.buildings.forEach(b => {
+    const bx = toCanvas(b.x - b.w / 2), bz = toCanvas(b.z - b.d / 2);
+    const bw = (b.w / 250) * 181, bd = (b.d / 250) * 181;
+    ctx.fillStyle = '#' + b.color.toString(16).padStart(6, '0');
+    ctx.fillRect(bx, bz, bw, bd);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(b.name.split(' ')[0], toCanvas(b.x), toCanvas(b.z) + 2);
+  });
+
+  lvl.stalls.forEach(s => {
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(toCanvas(s.x), toCanvas(s.z), 4, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+// ================= DETAILED 3D CHAIR, CHAPPAL & OBJECT BUILDERS =================
+function makeLabelSprite(text, bgColor = '#0f172a', textColor = '#facc15', scaleW = 14, scaleH = 3.2) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 512; cvs.height = 128;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = bgColor; ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = textColor; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 504, 120);
+  ctx.fillStyle = textColor; ctx.font = 'bold 42px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 66);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cvs) }));
+  sprite.scale.set(scaleW, scaleH, 1);
+  return sprite;
+}
+
+// Multi-part 3D Plastic Chair (4 Legs, Seat, Backrest, Armrests)
+function create3DPlasticChair(scale = 1.0) {
+  const chair = new THREE.Group();
+  const redMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+  const darkRed = new THREE.MeshLambertMaterial({ color: 0x991b1b });
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 1.45), redMat);
+  seat.position.y = 0.95;
+  chair.add(seat);
+
+  // 4 Chair Legs
+  [[-0.62, -0.6], [0.62, -0.6], [-0.62, 0.6], [0.62, 0.6]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.95, 8), darkRed);
+    leg.position.set(lx, 0.475, lz);
+    chair.add(leg);
+  });
+
+  // Slatted Backrest
+  const backTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 0.14), redMat);
+  backTop.position.set(0, 2.05, -0.66);
+  const backPostL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.25, 0.14), darkRed);
+  backPostL.position.set(-0.66, 1.55, -0.66);
+  const backPostR = backPostL.clone(); backPostR.position.x = 0.66;
+  const backMid = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 0.12), redMat);
+  backMid.position.set(0, 1.52, -0.66);
+  chair.add(backTop, backPostL, backPostR, backMid);
+
+  // Left & Right Armrests
+  [-0.74, 0.74].forEach(ax => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 1.35), redMat);
+    arm.position.set(ax, 1.45, 0.0);
+    const armSupport = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), darkRed);
+    armSupport.position.set(ax, 1.2, 0.55);
+    chair.add(arm, armSupport);
+  });
+
+  chair.scale.setScalar(scale);
+  return chair;
+}
+
+// Multi-part 3D Hawaii Chappal (Contoured Sole, Heel Pad & Y-Strap)
+function create3DChappal(scale = 1.0) {
+  const chappal = new THREE.Group();
+  const soleMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+  const baseMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+  const strapMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
+
+  // Rounded Toe & Heel Sole
+  const midSole = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.65), soleMat);
+  const underSole = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.1, 1.68), baseMat);
+  underSole.position.y = -0.11;
+  const toeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.22, 14), soleMat);
+  toeCap.position.set(0, -0.02, 0.8);
+  const heelCap = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.22, 14), soleMat);
+  heelCap.position.set(0, -0.02, -0.8);
+  chappal.add(midSole, underSole, toeCap, heelCap);
+
+  // Y-Shaped Flip-Flop Straps
+  const toePost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.32, 8), strapMat);
+  toePost.position.set(0, 0.2, 0.55);
+  const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.85), strapMat);
+  strapL.position.set(-0.24, 0.32, 0.18);
+  strapL.rotation.set(-0.22, -0.45, 0);
+  const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.85), strapMat);
+  strapR.position.set(0.24, 0.32, 0.18);
+  strapR.rotation.set(-0.22, 0.45, 0);
+  chappal.add(toePost, strapL, strapR);
+
+  chappal.scale.setScalar(scale);
+  return chappal;
+}
